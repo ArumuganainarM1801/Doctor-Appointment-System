@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1 class="fw-bold" style="color: #2c3e50;">
+            <i class="fas fa-tachometer-alt me-2 text-primary"></i>Dashboard
+        </h1>
+        <p class="text-muted">Welcome back, {{ session.name }}!</p>
+    </div>
+</div>
+
+{% if session.role == 'doctor' %}
+<!-- Doctor Dashboard -->
+<div class="stats-grid">
+    <div class="stat-card total">
+        <div class="stat-icon">
+            <i class="fas fa-calendar-alt"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ total_count }}</h3>
+            <p>Total Appointments</p>
+        </div>
+    </div>
+
+    <div class="stat-card pending">
+        <div class="stat-icon">
+            <i class="fas fa-hourglass-half"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ pending_count }}</h3>
+            <p>Pending</p>
+        </div>
+    </div>
+
+    <div class="stat-card confirmed">
+        <div class="stat-icon">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ confirmed_count }}</h3>
+            <p>Confirmed</p>
+        </div>
+    </div>
+
+    <div class="stat-card completed">
+        <div class="stat-icon">
+            <i class="fas fa-check-double"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ completed_count }}</h3>
+            <p>Completed</p>
+        </div>
+    </div>
+
+    <div class="stat-card today">
+        <div class="stat-icon">
+            <i class="fas fa-calendar-day"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ today_count }}</h3>
+            <p>Today's Appointments</p>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <a href="/doctor/availability" class="btn btn-primary w-100 py-3">
+            <i class="fas fa-clock me-2"></i>Schedule My Availability
+        </a>
+    </div>
+    <div class="col-md-6">
+        <a href="/doctor/appointments" class="btn btn-success w-100 py-3">
+            <i class="fas fa-calendar-check me-2"></i>View All Appointments
+        </a>
+    </div>
+</div>
+
+<!-- Recent Appointments -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-history me-2"></i>Recent Appointments
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Patient</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in recent_appointments %}
+                    <tr>
+                        <td>
+                            <strong>{{ appointment.patient_name }}</strong><br>
+                            <small class="text-muted">{{ appointment.patient_phone }}</small>
+                        </td>
+                        <td>
+                            {% if appointment.rescheduled_date %}
+                            <span class="text-primary">{{ appointment.rescheduled_date }}</span>
+                            {% else %}
+                            {{ appointment.appointment_date }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if appointment.rescheduled_time %}
+                            {{ appointment.rescheduled_time }}
+                            {% else %}
+                            {{ appointment.appointment_time }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="status-badge {{ appointment.status }}">
+                                {% if appointment.status == 'pending' %}
+                                <i class="fas fa-hourglass-half"></i>
+                                {% elif appointment.status == 'confirmed' %}
+                                <i class="fas fa-check-circle"></i>
+                                {% elif appointment.status == 'completed' %}
+                                <i class="fas fa-check-double"></i>
+                                {% elif appointment.status == 'cancelled' %}
+                                <i class="fas fa-times-circle"></i>
+                                {% endif %}
+                                {{ appointment.status|capitalize }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if appointment.status == 'pending' %}
+                            <a href="/doctor/appointment/{{ appointment.id }}/confirm" class="btn btn-sm btn-success">
+                                <i class="fas fa-check"></i> Confirm
+                            </a>
+                            <a href="/doctor/appointment/{{ appointment.id }}/cancel" class="btn btn-sm btn-danger">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                            {% elif appointment.status == 'confirmed' %}
+                            <a href="/doctor/appointment/{{ appointment.id }}/complete" class="btn btn-sm btn-info">
+                                <i class="fas fa-check-double"></i> Complete
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center py-4">
+                            <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No appointments yet</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% elif session.role == 'patient' %}
+<!-- Patient Dashboard -->
+<div class="stats-grid">
+    <div class="stat-card total">
+        <div class="stat-icon">
+            <i class="fas fa-calendar-alt"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ total_count }}</h3>
+            <p>Total Appointments</p>
+        </div>
+    </div>
+
+    <div class="stat-card upcoming">
+        <div class="stat-icon">
+            <i class="fas fa-calendar-week"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ upcoming_count }}</h3>
+            <p>Upcoming</p>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <a href="/patient/book" class="btn btn-primary w-100 py-3">
+            <i class="fas fa-plus-circle me-2"></i>Book Appointment
+        </a>
+    </div>
+    <div class="col-md-6">
+        <a href="/patient/my-appointments" class="btn btn-success w-100 py-3">
+            <i class="fas fa-calendar-alt me-2"></i>My Appointments
+        </a>
+    </div>
+</div>
+
+<!-- Recent Appointments -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-history me-2"></i>Recent Appointments
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Doctor</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in recent_appointments %}
+                    <tr>
+                        <td>
+                            <strong>Dr. {{ appointment.doctor_name }}</strong><br>
+                            <small class="text-muted">{{ appointment.specialization }}</small>
+                        </td>
+                        <td>
+                            {% if appointment.rescheduled_date %}
+                            {{ appointment.rescheduled_date }}
+                            {% else %}
+                            {{ appointment.appointment_date }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if appointment.rescheduled_time %}
+                            {{ appointment.rescheduled_time }}
+                            {% else %}
+                            {{ appointment.appointment_time }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="status-badge {{ appointment.status }}">
+                                {% if appointment.status == 'pending' %}
+                                <i class="fas fa-hourglass-half"></i>
+                                {% elif appointment.status == 'confirmed' %}
+                                <i class="fas fa-check-circle"></i>
+                                {% elif appointment.status == 'completed' %}
+                                <i class="fas fa-check-double"></i>
+                                {% elif appointment.status == 'cancelled' %}
+                                <i class="fas fa-times-circle"></i>
+                                {% endif %}
+                                {{ appointment.status|capitalize }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="text-center py-4">
+                            <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No appointments yet</p>
+                            <a href="/patient/book" class="btn btn-primary btn-sm">
+                                Book Your First Appointment
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

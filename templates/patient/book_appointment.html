@@ -1,0 +1,679 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1 class="fw-bold" style="color: #2c3e50;">
+            <i class="fas fa-calendar-plus me-2 text-primary"></i>Book Appointment
+        </h1>
+        <p class="text-muted">Search and book appointment with your preferred doctor</p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <!-- Search Doctors Section -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-search me-2"></i>Search Doctors
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- Search Box -->
+                <div class="search-box mb-3">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="doctorSearch" class="form-control"
+                        placeholder="Type doctor name, specialization or department..." onkeyup="searchDoctors()">
+                </div>
+
+                <!-- Search Results -->
+                <div id="doctorResults" style="max-height: 300px; overflow-y: auto;">
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-arrow-up fa-2x mb-2"></i>
+                        <p>Start typing to search for doctors</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Appointment Details Section -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-calendar-alt me-2"></i>Appointment Details
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- Selected Doctor Info -->
+                <div id="selectedDoctorInfo" class="alert alert-info" style="display: none;">
+                    <h6><i class="fas fa-user-md me-2"></i>Selected Doctor:</h6>
+                    <p id="selectedDoctorName" class="mb-0 fw-bold"></p>
+                    <small id="selectedDoctorSpecialization"></small>
+                    <div id="doctorContactInfo" class="mt-2 small"></div>
+                </div>
+
+                <!-- Weekly Schedule Selection -->
+                <div id="weeklyScheduleSection" style="display: none;">
+                    <h6 class="mb-3"><i class="fas fa-calendar-alt me-2"></i>Select Week</h6>
+                    <div id="weeklySchedules" class="mb-4">
+                        <!-- Weekly schedules will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Available Days -->
+                <div id="availableDaysSection" style="display: none;">
+                    <h6 class="mb-3"><i class="fas fa-calendar-week me-2"></i>Select Date</h6>
+                    <div id="availableDays" class="row g-3 mb-4">
+                        <!-- Days will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Available Time Slots - Split by AM/PM -->
+                <div id="timeSlotsSection" style="display: none;">
+                    <!-- Morning Slots (AM) -->
+                    <div class="mb-4">
+                        <h6 class="mb-3">
+                            <i class="fas fa-sun me-2 text-warning"></i>Morning Slots (AM)
+                        </h6>
+                        <div id="morningSlots" class="time-slots-grid mb-3">
+                            <!-- Morning time slots will be loaded here -->
+                        </div>
+                    </div>
+
+                    <!-- Evening Slots (PM) -->
+                    <div class="mb-4">
+                        <h6 class="mb-3">
+                            <i class="fas fa-moon me-2 text-primary"></i>Evening Slots (PM)
+                        </h6>
+                        <div id="eveningSlots" class="time-slots-grid mb-3">
+                            <!-- Evening time slots will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Location Info -->
+                <div id="locationInfo" class="alert alert-secondary" style="display: none;">
+                    <i class="fas fa-map-marker-alt me-2"></i>
+                    <span id="locationText"></span>
+                </div>
+
+                <!-- Booking Form -->
+                <form method="POST" action="{{ url_for('book_appointment') }}" id="bookingForm">
+                    <input type="hidden" name="doctor_id" id="doctor_id" required>
+                    <input type="hidden" name="appointment_date" id="appointment_date" required>
+                    <input type="hidden" name="appointment_time" id="appointment_time" required>
+                    <input type="hidden" name="time_period" id="time_period" required>
+
+                    <div id="reasonSection" style="display: none;">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-stethoscope me-1"></i>Reason for Visit
+                            </label>
+                            <input type="text" class="form-control" name="reason"
+                                placeholder="e.g., Routine Checkup, Consultation" required>
+                        </div>
+
+                        <div class="alert alert-light">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <small><i class="fas fa-user me-2"></i>{{ session.name }}</small>
+                                </div>
+                                <div class="col-md-4">
+                                    <small><i class="fas fa-envelope me-2"></i>{{ session.email }}</small>
+                                </div>
+                                <div class="col-md-4">
+                                    <small><i class="fas fa-phone me-2"></i>{{ session.phone or 'Not provided'
+                                        }}</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100 py-3">
+                            <i class="fas fa-calendar-check me-2"></i>Confirm Appointment
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .search-box {
+        position: relative;
+    }
+
+    .search-box i {
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #95a5a6;
+        z-index: 10;
+    }
+
+    .search-box input {
+        padding-left: 45px;
+    }
+
+    .weekly-schedule-card {
+        background: white;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 15px;
+        cursor: pointer;
+        transition: all 0.3s;
+        border-left: 4px solid #3498db;
+    }
+
+    .weekly-schedule-card:hover {
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+    }
+
+    .weekly-schedule-card.selected {
+        background: #ebf5ff;
+        border-color: #2980b9;
+    }
+
+    .week-dates {
+        font-size: 1.1rem;
+        font-weight: bold;
+        color: #2c3e50;
+        margin-bottom: 5px;
+    }
+
+    .week-summary {
+        display: flex;
+        gap: 15px;
+        margin-top: 10px;
+        font-size: 0.9rem;
+    }
+
+    .available-days-badge {
+        background: #27ae60;
+        color: white;
+        padding: 3px 10px;
+        border-radius: 15px;
+        font-size: 0.8rem;
+    }
+
+    .day-card {
+        background: white;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 15px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s;
+        border-top: 4px solid #3498db;
+        height: 100%;
+    }
+
+    .day-card:hover {
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+    }
+
+    .day-card.selected {
+        background: #ebf5ff;
+        border-color: #2980b9;
+    }
+
+    .day-card .day {
+        font-weight: bold;
+        color: #2c3e50;
+        margin-bottom: 5px;
+    }
+
+    .day-card .date {
+        font-size: 0.9rem;
+        color: #7f8c8d;
+        margin-bottom: 5px;
+    }
+
+    .day-card .session {
+        font-size: 0.8rem;
+        color: #3498db;
+        margin-top: 5px;
+    }
+
+    .day-card .morning-badge {
+        background: #f39c12;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 0.7rem;
+        display: inline-block;
+        margin: 2px;
+    }
+
+    .day-card .evening-badge {
+        background: #3498db;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 0.7rem;
+        display: inline-block;
+        margin: 2px;
+    }
+
+    .time-slots-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 10px;
+    }
+
+    .time-slot {
+        padding: 12px 8px;
+        border: 1px solid #d5dbdb;
+        border-radius: 8px;
+        background: white;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.3s;
+        font-size: 1rem;
+        font-weight: 500;
+    }
+
+    .time-slot:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .time-slot.selected {
+        border: 2px solid #27ae60;
+        background: #e8f5e9;
+        color: #27ae60;
+        font-weight: 600;
+    }
+
+    .time-slot.morning {
+        background: #fff8e7;
+        border-left: 4px solid #f39c12;
+        color: #e67e22;
+    }
+
+    .time-slot.morning:hover {
+        background: #fef5e7;
+        border-color: #f39c12;
+    }
+
+    .time-slot.morning.selected {
+        background: #f39c12;
+        color: white;
+        border-color: #e67e22;
+    }
+
+    .time-slot.evening {
+        background: #e8f4fd;
+        border-left: 4px solid #3498db;
+        color: #2980b9;
+    }
+
+    .time-slot.evening:hover {
+        background: #d4e6f1;
+        border-color: #3498db;
+    }
+
+    .time-slot.evening.selected {
+        background: #3498db;
+        color: white;
+        border-color: #2980b9;
+    }
+
+    .doctor-card {
+        background: white;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 10px;
+        cursor: pointer;
+        transition: all 0.3s;
+        border-left: 4px solid #3498db;
+    }
+
+    .doctor-card:hover {
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+    }
+
+    .doctor-card.selected {
+        background: #ebf5ff;
+        border-color: #2980b9;
+    }
+
+    .doctor-card h5 {
+        margin: 0 0 5px;
+        color: #2c3e50;
+    }
+
+    .doctor-card p {
+        margin: 3px 0;
+        color: #7f8c8d;
+        font-size: 0.9rem;
+    }
+
+    .card-header {
+        background: linear-gradient(135deg, #3498db, #2980b9);
+        color: white;
+    }
+
+    .card-header h5 {
+        margin: 0;
+    }
+
+    .section-divider {
+        border-bottom: 2px solid #e0e0e0;
+        margin: 20px 0;
+    }
+</style>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let selectedDoctorId = null;
+    let selectedDoctorName = '';
+    let selectedDoctorSpecialization = '';
+    let allDoctorSchedules = {};
+
+    // Search doctors
+    function searchDoctors() {
+        const query = document.getElementById('doctorSearch').value;
+
+        fetch(`/patient/search-doctors?q=${encodeURIComponent(query)}`)
+            .then(response => response.json())
+            .then(data => {
+                const resultsDiv = document.getElementById('doctorResults');
+
+                if (data.success && data.doctors.length > 0) {
+                    let html = '';
+                    data.doctors.forEach(doctor => {
+                        html += `
+                            <div class="doctor-card" onclick="selectDoctor(${doctor.id}, '${doctor.name.replace(/'/g, "\\'")}', '${doctor.specialization || ''}', '${doctor.phone || ''}', '${doctor.email || ''}')">
+                                <h5>Dr. ${doctor.name}</h5>
+                                <p><i class="fas fa-stethoscope me-2"></i>${doctor.specialization || 'General'}</p>
+                                <p><i class="fas fa-hospital me-2"></i>${doctor.department || 'General'}</p>
+                                
+                                <small class="text-muted"><i class="fas fa-graduation-cap me-2"></i>${doctor.qualification || ''}</small>
+                            </div>
+                        `;
+                    });
+                    resultsDiv.innerHTML = html;
+                } else {
+                    resultsDiv.innerHTML = `
+                        <div class="text-center text-muted py-4">
+                            <i class="fas fa-user-md fa-3x mb-3"></i>
+                            <p>No doctors found</p>
+                        </div>
+                    `;
+                }
+            });
+    }
+
+    // Select doctor
+    function selectDoctor(doctorId, doctorName, specialization, phone, email) {
+        selectedDoctorId = doctorId;
+        selectedDoctorName = doctorName;
+        selectedDoctorSpecialization = specialization;
+
+        document.getElementById('doctor_id').value = doctorId;
+        document.getElementById('selectedDoctorName').textContent = 'Dr. ' + doctorName;
+        document.getElementById('selectedDoctorSpecialization').textContent = specialization || 'General Practitioner';
+        document.getElementById('doctorContactInfo').innerHTML = `
+            
+        `;
+        document.getElementById('selectedDoctorInfo').style.display = 'block';
+
+        // Reset and hide other sections
+        document.getElementById('weeklyScheduleSection').style.display = 'none';
+        document.getElementById('availableDaysSection').style.display = 'none';
+        document.getElementById('timeSlotsSection').style.display = 'none';
+        document.getElementById('locationInfo').style.display = 'none';
+        document.getElementById('reasonSection').style.display = 'none';
+
+        // Clear time slots
+        document.getElementById('morningSlots').innerHTML = '';
+        document.getElementById('eveningSlots').innerHTML = '';
+
+        // Load all weekly schedules for this doctor
+        loadAllWeeklySchedules(doctorId);
+
+        // Highlight selected card
+        document.querySelectorAll('.doctor-card').forEach(card => {
+            card.classList.remove('selected');
+        });
+        event.currentTarget.classList.add('selected');
+    }
+
+    // Load all weekly schedules for a doctor
+    function loadAllWeeklySchedules(doctorId) {
+        fetch(`/doctor/all-schedules/${doctorId}`)
+            .then(response => response.json())
+            .then(data => {
+                const schedulesDiv = document.getElementById('weeklySchedules');
+                schedulesDiv.innerHTML = '';
+
+                if (data.success && data.schedules.length > 0) {
+                    allDoctorSchedules = {};
+                    data.schedules.forEach(schedule => {
+                        allDoctorSchedules[schedule.id] = schedule;
+
+                        // Count available days in this week
+                        const availableDays = schedule.days.filter(day =>
+                            day.availability === 'available' && day.date >= getTodayDate()
+                        ).length;
+
+                        const weekDiv = document.createElement('div');
+                        weekDiv.className = 'weekly-schedule-card';
+                        weekDiv.setAttribute('onclick', `selectWeeklySchedule(${schedule.id})`);
+                        weekDiv.innerHTML = `
+                            <div class="week-dates">${schedule.start_date} to ${schedule.end_date}</div>
+                            <div class="week-summary">
+                                <span><i class="fas fa-calendar-check me-1"></i>Week ${schedule.week_number}</span>
+                                <span class="available-days-badge">${availableDays} days available</span>
+                            </div>
+                            <div class="mt-2 small text-muted">
+                                <i class="fas fa-sun me-1 text-warning"></i>Morning (AM): ${schedule.morning_slots} | 
+                                <i class="fas fa-moon me-1 text-primary"></i>Evening (PM): ${schedule.evening_slots}
+                            </div>
+                        `;
+                        schedulesDiv.appendChild(weekDiv);
+                    });
+
+                    document.getElementById('weeklyScheduleSection').style.display = 'block';
+                } else {
+                    schedulesDiv.innerHTML = '<p class="text-muted text-center py-3">No schedules available for this doctor</p>';
+                    document.getElementById('weeklyScheduleSection').style.display = 'block';
+                }
+            });
+    }
+
+    // Select weekly schedule
+    function selectWeeklySchedule(scheduleId) {
+        // Remove selected class from all schedule cards
+        document.querySelectorAll('.weekly-schedule-card').forEach(card => {
+            card.classList.remove('selected');
+        });
+        event.currentTarget.classList.add('selected');
+
+        // Load available days for this schedule
+        loadAvailableDaysFromSchedule(scheduleId);
+    }
+
+    // Load available days from selected schedule
+    function loadAvailableDaysFromSchedule(scheduleId) {
+        const schedule = allDoctorSchedules[scheduleId];
+        if (!schedule) return;
+
+        const daysDiv = document.getElementById('availableDays');
+        daysDiv.innerHTML = '';
+
+        const today = getTodayDate();
+        const availableDays = schedule.days.filter(day =>
+            day.availability === 'available' && day.date >= today
+        );
+
+        if (availableDays.length > 0) {
+            availableDays.forEach(day => {
+                // Check which sessions are available
+                const hasMorning = day.morningStart && day.morningEnd;
+                const hasEvening = day.eveningStart && day.eveningEnd;
+
+                const col = document.createElement('div');
+                col.className = 'col-md-4 col-sm-6';
+                col.innerHTML = `
+                    <div class="day-card" onclick="selectDay('${day.date}', '${day.day}')">
+                        <div class="day">${day.day}</div>
+                        <div class="date">${day.date}</div>
+                        <div class="mt-2">
+                            ${hasMorning ? '<span class="morning-badge"><i class="fas fa-sun me-1"></i>AM</span>' : ''}
+                            ${hasEvening ? '<span class="evening-badge"><i class="fas fa-moon me-1"></i>PM</span>' : ''}
+                        </div>
+                        <small class="text-muted d-block mt-2">Block ${day.block || '--'}, Room ${day.roomNo || '--'}</small>
+                    </div>
+                `;
+                daysDiv.appendChild(col);
+            });
+
+            document.getElementById('availableDaysSection').style.display = 'block';
+            // Hide time slots section when new day selection is made
+            document.getElementById('timeSlotsSection').style.display = 'none';
+            document.getElementById('locationInfo').style.display = 'none';
+            document.getElementById('reasonSection').style.display = 'none';
+        } else {
+            daysDiv.innerHTML = '<p class="text-muted text-center py-3">No available days in this week</p>';
+            document.getElementById('availableDaysSection').style.display = 'block';
+        }
+    }
+
+    // Format time to AM/PM format (for display only)
+    function formatTimeToAmPm(time) {
+        if (!time) return '';
+        // Remove seconds if present
+        time = time.replace(':00', '');
+
+        // Parse the time
+        const [hourStr, minute] = time.split(':');
+        let hour = parseInt(hourStr);
+
+        if (hour < 12) {
+            return `${hour}:${minute} AM`;
+        } else if (hour === 12) {
+            return `12:${minute} PM`;
+        } else {
+            return `${hour - 12}:${minute} PM`;
+        }
+    }
+
+    // Get today's date in YYYY-MM-DD format
+    function getTodayDate() {
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, '0');
+        const day = String(today.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    // Select day
+    function selectDay(date, day) {
+        document.getElementById('appointment_date').value = date;
+
+        // Remove selected class from all day cards
+        document.querySelectorAll('.day-card').forEach(card => {
+            card.classList.remove('selected');
+        });
+        event.currentTarget.classList.add('selected');
+
+        // Load time slots
+        loadTimeSlots(selectedDoctorId, date);
+    }
+
+    // Load time slots (separated by AM/PM)
+    function loadTimeSlots(doctorId, date) {
+        fetch(`/doctor/time-slots/${doctorId}/${date}`)
+            .then(response => response.json())
+            .then(data => {
+                const morningSlotsDiv = document.getElementById('morningSlots');
+                const eveningSlotsDiv = document.getElementById('eveningSlots');
+
+                morningSlotsDiv.innerHTML = '';
+                eveningSlotsDiv.innerHTML = '';
+
+                if (data.success && data.slots && data.slots.length > 0) {
+                    // Separate morning and evening slots
+                    const morningSlots = data.slots.filter(slot => slot.period === 'morning');
+                    const eveningSlots = data.slots.filter(slot => slot.period === 'evening');
+
+                    // Display morning slots (AM)
+                    if (morningSlots.length > 0) {
+                        morningSlots.forEach(slot => {
+                            const button = document.createElement('button');
+                            button.type = 'button';
+                            button.className = 'time-slot morning';
+                            button.textContent = slot.time; // This already includes AM/PM from backend
+                            button.onclick = () => selectTimeSlot(slot.time, 'morning');
+                            morningSlotsDiv.appendChild(button);
+                        });
+                    } else {
+                        morningSlotsDiv.innerHTML = '<p class="text-muted text-center py-3">No morning slots available</p>';
+                    }
+
+                    // Display evening slots (PM)
+                    if (eveningSlots.length > 0) {
+                        eveningSlots.forEach(slot => {
+                            const button = document.createElement('button');
+                            button.type = 'button';
+                            button.className = 'time-slot evening';
+                            button.textContent = slot.time; // This already includes AM/PM from backend
+                            button.onclick = () => selectTimeSlot(slot.time, 'evening');
+                            eveningSlotsDiv.appendChild(button);
+                        });
+                    } else {
+                        eveningSlotsDiv.innerHTML = '<p class="text-muted text-center py-3">No evening slots available</p>';
+                    }
+
+                    document.getElementById('timeSlotsSection').style.display = 'block';
+
+                    // Show location info
+                    if (data.block || data.room) {
+                        document.getElementById('locationText').textContent =
+                            `Block ${data.block || '--'}, Room ${data.room || '--'}`;
+                        document.getElementById('locationInfo').style.display = 'block';
+                    }
+
+                    document.getElementById('reasonSection').style.display = 'block';
+                } else {
+                    morningSlotsDiv.innerHTML = '<p class="text-muted text-center py-3">No slots available</p>';
+                    eveningSlotsDiv.innerHTML = '';
+                    document.getElementById('timeSlotsSection').style.display = 'block';
+                    document.getElementById('locationInfo').style.display = 'none';
+                    document.getElementById('reasonSection').style.display = 'none';
+                }
+            });
+    }
+
+    // Select time slot
+    function selectTimeSlot(time, period) {
+        // Remove selected class from all time slots
+        document.querySelectorAll('.time-slot').forEach(slot => {
+            slot.classList.remove('selected');
+        });
+
+        // Add selected class to clicked slot
+        event.currentTarget.classList.add('selected');
+
+        // Store the time with AM/PM for backend
+        document.getElementById('appointment_time').value = time;
+        document.getElementById('time_period').value = period;
+    }
+
+    // Initial search on page load
+    document.addEventListener('DOMContentLoaded', function () {
+        searchDoctors();
+    });
+</script>
+{% endblock %}

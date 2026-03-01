@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="mb-0">
+                    <i class="fas fa-user-md me-2"></i>Complete Your Profile
+                </h3>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info mb-4">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Please complete your profile information to start using the system.
+                </div>
+
+                <form method="POST" action="{{ url_for('doctor_profile_setup') }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-user me-1"></i>Full Name
+                            </label>
+                            <input type="text" class="form-control" name="name"
+                                value="{{ profile.name if profile else session.name }}" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-envelope me-1"></i>Email
+                            </label>
+                            <input type="email" class="form-control" value="{{ session.email }}" readonly disabled>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-phone me-1"></i>Phone Number
+                            </label>
+                            <input type="tel" class="form-control" name="phone"
+                                value="{{ profile.phone if profile else session.phone }}">
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-calendar me-1"></i>Date of Birth
+                            </label>
+                            <input type="date" class="form-control" name="date_of_birth"
+                                value="{{ profile.date_of_birth if profile else '' }}">
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-venus-mars me-1"></i>Gender
+                            </label>
+                            <select class="form-select" name="gender">
+                                <option value="" {% if not profile or not profile.gender %}selected{% endif %}>Select
+                                    Gender</option>
+                                <option value="Male" {% if profile and profile.gender=='Male' %}selected{% endif %}>Male
+                                </option>
+                                <option value="Female" {% if profile and profile.gender=='Female' %}selected{% endif %}>
+                                    Female</option>
+                                <option value="Other" {% if profile and profile.gender=='Other' %}selected{% endif %}>
+                                    Other</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-graduation-cap me-1"></i>Qualification <span
+                                    class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" name="qualification"
+                                value="{{ profile.qualification if profile else '' }}" placeholder="e.g., MBBS, MD, MS"
+                                required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-stethoscope me-1"></i>Specialization <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" name="specialization"
+                                value="{{ profile.specialization if profile else '' }}"
+                                placeholder="e.g., Cardiologist, Neurologist" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-hospital me-1"></i>Department <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" name="department"
+                                value="{{ profile.department if profile else '' }}"
+                                placeholder="e.g., Cardiology, Neurology" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-briefcase me-1"></i>Experience (Years)
+                            </label>
+                            <input type="number" class="form-control" name="experience"
+                                value="{{ profile.experience if profile else '' }}" placeholder="Years of experience"
+                                min="0" max="50">
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-id-card me-1"></i>License Number
+                            </label>
+                            <input type="text" class="form-control" name="license_number"
+                                value="{{ profile.license_number if profile else '' }}"
+                                placeholder="Medical license number">
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-calendar-alt me-1"></i>Joining Date
+                            </label>
+                            <input type="date" class="form-control" name="joining_date"
+                                value="{{ profile.joining_date if profile else '' }}">
+                        </div>
+
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-map-marker-alt me-1"></i>Address
+                            </label>
+                            <textarea class="form-control" name="address" rows="3"
+                                placeholder="Complete address">{{ profile.address if profile else '' }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg px-5">
+                            <i class="fas fa-save me-2"></i>Save & Continue
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,401 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1 class="fw-bold" style="color: #2c3e50;">
+            <i class="fas fa-clock me-2 text-primary"></i>Schedule My Availability
+        </h1>
+        <p class="text-muted">Set your weekly working hours</p>
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-primary btn-lg" onclick="showAddScheduleModal()">
+            <i class="fas fa-plus-circle me-2"></i>Add Availability
+        </button>
+    </div>
+</div>
+
+<!-- Existing Schedules -->
+{% if schedules %}
+<h4 class="mb-3">Your Weekly Schedules</h4>
+{% for schedule in schedules %}
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="fas fa-calendar-week me-2"></i>
+            Week: {{ schedule.start_date }} to {{ schedule.end_date }}
+        </h5>
+        <div>
+
+            <button class="btn btn-sm btn-danger" onclick="deleteSchedule('{{ schedule.id }}')">
+                <i class="fas fa-trash me-1"></i>Delete
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Day</th>
+                        <th>Date</th>
+                        <th>Morning Time</th>
+                        <th>Evening Time</th>
+                        <th>Block</th>
+                        <th>Room No</th>
+                        <th>Availability</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for day in schedule.days %}
+                    <tr>
+                        <td><strong>{{ day.day }}</strong></td>
+                        <td>{{ day.date }}</td>
+                        <td>
+                            {% if day.morningStart and day.morningEnd %}
+                            {{ day.morningStart }} - {{ day.morningEnd }}
+                            {% else %}
+                            <span class="text-muted">Not Available</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if day.eveningStart and day.eveningEnd %}
+                            {{ day.eveningStart }} - {{ day.eveningEnd }}
+                            {% else %}
+                            <span class="text-muted">Not Available</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ day.block or '--' }}</td>
+                        <td>{{ day.roomNo or '--' }}</td>
+                        <td>
+                            {% if day.availability == 'available' %}
+                            <span class="badge bg-success">Available</span>
+                            {% else %}
+                            <span class="badge bg-danger">Not Available</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-calendar-alt fa-4x text-muted mb-3"></i>
+    <h3>No Schedules Added</h3>
+    <p class="text-muted">Click the "Add Availability" button to create your first schedule.</p>
+</div>
+{% endif %}
+
+<!-- Add/Edit Schedule Modal -->
+<div class="modal" id="scheduleModal">
+    <div class="modal-content" style="max-width: 1000px;">
+        <div class="modal-header">
+            <h3 class="mb-0">
+                <i class="fas fa-calendar-plus me-2"></i>
+                <span id="modalTitle">Add Availability</span>
+            </h3>
+            <button type="button" class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="scheduleForm" method="POST" action="{{ url_for('doctor_availability') }}">
+                <input type="hidden" name="action" id="action" value="add">
+                <input type="hidden" name="schedule_id" id="schedule_id" value="">
+                <input type="hidden" name="days_data" id="days_data" value="">
+
+                <div class="mb-4">
+                    <label class="form-label fw-bold">
+                        <i class="fas fa-calendar-week me-1"></i>Week Start Date (Monday)
+                    </label>
+                    <input type="date" class="form-control" id="week_start" name="week_start" required
+                        style="max-width: 300px;">
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead class="table-primary">
+                            <tr>
+                                <th>Day</th>
+                                <th>Date</th>
+                                <th>Morning Time (Start - End)</th>
+                                <th>Evening Time (Start - End)</th>
+                                <th>Block</th>
+                                <th>Room No</th>
+                                <th>Availability</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scheduleTableBody">
+                            <!-- Will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeModal()">
+                <i class="fas fa-times me-2"></i>Cancel
+            </button>
+            <button type="button" class="btn btn-primary" onclick="submitSchedule()">
+                <i class="fas fa-save me-2"></i>Save Schedule
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+    }
+
+    .modal.show {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal-content {
+        background-color: #fefefe;
+        margin: auto;
+        padding: 0;
+        border: 1px solid #888;
+        width: 90%;
+        max-width: 1000px;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .modal-header {
+        padding: 20px;
+        background: linear-gradient(135deg, #3498db, #2980b9);
+        color: white;
+        border-radius: 8px 8px 0 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .modal-body {
+        padding: 20px;
+    }
+
+    .modal-footer {
+        padding: 20px;
+        border-top: 1px solid #dee2e6;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+
+    .modal-close {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 28px;
+        cursor: pointer;
+        padding: 0;
+        line-height: 1;
+    }
+
+    .modal-close:hover {
+        opacity: 0.8;
+    }
+
+    .form-control-sm,
+    .form-select-sm {
+        font-size: 0.875rem;
+        padding: 0.25rem 0.5rem;
+    }
+
+    .table th {
+        white-space: nowrap;
+    }
+</style>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    let currentSchedule = [];
+
+    function showAddScheduleModal() {
+        document.getElementById('modalTitle').textContent = 'Add Availability';
+        document.getElementById('action').value = 'add';
+        document.getElementById('schedule_id').value = '';
+        document.getElementById('week_start').value = '';
+
+        // Initialize empty schedule
+        currentSchedule = daysOfWeek.map(day => ({
+            day: day,
+            date: '',
+            morningStart: '',
+            morningEnd: '',
+            eveningStart: '',
+            eveningEnd: '',
+            block: '',
+            roomNo: '',
+            availability: 'available'
+        }));
+
+        renderScheduleTable();
+        document.getElementById('scheduleModal').classList.add('show');
+    }
+
+    function editSchedule(scheduleId, startDate, days) {
+        document.getElementById('modalTitle').textContent = 'Edit Availability';
+        document.getElementById('action').value = 'update';
+        document.getElementById('schedule_id').value = scheduleId;
+        document.getElementById('week_start').value = startDate;
+
+        currentSchedule = days;
+        renderScheduleTable();
+        document.getElementById('scheduleModal').classList.add('show');
+    }
+
+    function deleteSchedule(scheduleId) {
+        if (confirm('Are you sure you want to delete this schedule?')) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = "{{ url_for('doctor_availability') }}";
+
+            const actionInput = document.createElement('input');
+            actionInput.type = 'hidden';
+            actionInput.name = 'action';
+            actionInput.value = 'delete';
+
+            const idInput = document.createElement('input');
+            idInput.type = 'hidden';
+            idInput.name = 'schedule_id';
+            idInput.value = scheduleId;
+
+            form.appendChild(actionInput);
+            form.appendChild(idInput);
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+
+    function closeModal() {
+        document.getElementById('scheduleModal').classList.remove('show');
+    }
+
+    document.getElementById('week_start').addEventListener('change', function (e) {
+        const startDate = e.target.value;
+        updateDatesForWeek(startDate);
+    });
+
+    function updateDatesForWeek(startDate) {
+        if (!startDate) return;
+
+        const start = new Date(startDate);
+        currentSchedule.forEach((day, index) => {
+            const date = new Date(start);
+            date.setDate(start.getDate() + index);
+            day.date = date.toISOString().split('T')[0];
+        });
+
+        renderScheduleTable();
+    }
+
+    function renderScheduleTable() {
+        const tbody = document.getElementById('scheduleTableBody');
+        tbody.innerHTML = '';
+
+        currentSchedule.forEach((day, index) => {
+            const tr = document.createElement('tr');
+
+            tr.innerHTML = `
+                <td><strong>${day.day}</strong></td>
+                <td>
+                    <input type="date" class="form-control form-control-sm" value="${day.date || ''}" readonly>
+                </td>
+                <td>
+                    <div class="d-flex gap-1">
+                        <input type="time" class="form-control form-control-sm" value="${day.morningStart || ''}" placeholder="Start" onchange="updateDay(${index}, 'morningStart', this.value)">
+                        <span class="mx-1">-</span>
+                        <input type="time" class="form-control form-control-sm" value="${day.morningEnd || ''}" placeholder="End" onchange="updateDay(${index}, 'morningEnd', this.value)">
+                    </div>
+                </td>
+                <td>
+                    <div class="d-flex gap-1">
+                        <input type="time" class="form-control form-control-sm" value="${day.eveningStart || ''}" placeholder="Start" onchange="updateDay(${index}, 'eveningStart', this.value)">
+                        <span class="mx-1">-</span>
+                        <input type="time" class="form-control form-control-sm" value="${day.eveningEnd || ''}" placeholder="End" onchange="updateDay(${index}, 'eveningEnd', this.value)">
+                    </div>
+                </td>
+                <td>
+                    <input type="text" class="form-control form-control-sm" value="${day.block || ''}" placeholder="e.g., A" onchange="updateDay(${index}, 'block', this.value)">
+                </td>
+                <td>
+                    <input type="text" class="form-control form-control-sm" value="${day.roomNo || ''}" placeholder="Room" onchange="updateDay(${index}, 'roomNo', this.value)">
+                </td>
+                <td>
+                    <select class="form-select form-select-sm" onchange="updateDay(${index}, 'availability', this.value)">
+                        <option value="available" ${day.availability === 'available' ? 'selected' : ''}>Available</option>
+                        <option value="not-available" ${day.availability === 'not-available' ? 'selected' : ''}>Not Available</option>
+                    </select>
+                </td>
+            `;
+
+            tbody.appendChild(tr);
+        });
+    }
+
+    function updateDay(index, field, value) {
+        currentSchedule[index][field] = value;
+    }
+
+    function submitSchedule() {
+        const weekStart = document.getElementById('week_start').value;
+        if (!weekStart) {
+            alert('Please select a week start date');
+            return;
+        }
+
+        // Validate at least one time slot per day if available
+        for (let i = 0; i < currentSchedule.length; i++) {
+            const day = currentSchedule[i];
+            if (day.availability === 'available') {
+                if ((!day.morningStart || !day.morningEnd) && (!day.eveningStart || !day.eveningEnd)) {
+                    alert('Please set at least one time slot for ' + day.day + ' or mark as Not Available');
+                    return;
+                }
+            }
+        }
+
+        // Set the days data
+        document.getElementById('days_data').value = JSON.stringify(currentSchedule);
+
+        // Submit the form
+        document.getElementById('scheduleForm').submit();
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function (event) {
+        const modal = document.getElementById('scheduleModal');
+        if (event.target === modal) {
+            closeModal();
+        }
+    }
+</script>
+{% endblock %}
